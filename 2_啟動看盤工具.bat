@@ -1,0 +1,36 @@
+@echo off
+chcp 65001 >nul
+set PYTHONUTF8=1
+cd /d "%~dp0"
+title Kanpan Tool
+python -c "import sys; sys.exit(0 if sys.maxsize > 2**32 else 1)" >nul 2>nul
+if errorlevel 1 (
+  echo 找不到可以用的 64 位元 Python：請先完成群益 API 串接（不會的話請你的營業員協助）。
+  pause
+  exit /b 1
+)
+python -c "import comtypes, keyring, win32api" >nul 2>nul
+if errorlevel 1 (
+  echo 第一次使用：安裝需要的套件（comtypes、keyring、pywin32），請稍等…
+  python -m pip install --disable-pip-version-check -r requirements.txt
+  if errorlevel 1 (
+    echo 套件安裝失敗：確認網路，或把這個視窗截圖給你的營業員。
+    pause
+    exit /b 1
+  )
+)
+echo 群益看盤工具啟動中，瀏覽器會自動打開 http://127.0.0.1:8795/
+echo 這個黑色視窗要一直開著；看完了把它關掉就停止。
+echo.
+set KANPAN_ARGS=
+:run
+python scripts\start_kanpan.py %KANPAN_ARGS%
+if "%errorlevel%"=="10" (
+  echo.
+  echo 已登出群益，重新啟動看盤工具（瀏覽器那一頁會自動回到登入畫面）…
+  set KANPAN_ARGS=--no-browser
+  goto run
+)
+echo.
+echo 看盤工具已結束。
+pause

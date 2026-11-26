@@ -1,0 +1,7 @@
+# 執行時產生的資料（K 線快取、記錄檔、自選清單）不上傳
+看盤工具/data/
+CapitalLog/
+__pycache__/
+*.pyc
+*.log
+*.tmp

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>股期看盤｜群益看盤工具</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+:root{--bg:#04070f;--panel:#0a1222;--panel2:#0e182c;--grid:#143352;--line:#1d3a5c;--text:#cfe6ff;--mute:#7d97b6;
+  --up:#ff5277;--down:#2ee6a8;--cyan:#38d6ff;--orange:#ffa940;--purple:#b48cff;--yellow:#ffd84d;--red:#ff4d4f;
+  --font:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;--mono:"IBM Plex Mono",Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--font)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}.mute{color:var(--mute)}
+header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;
+  background:rgba(4,7,15,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header h1{font-size:17px;margin:0 8px 0 0;letter-spacing:.5px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:5px 12px;color:var(--mute)}
+.seg button.on{background:var(--grid);color:var(--text)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 12px}
+.btn:hover{border-color:var(--cyan)}
+a.btn{color:var(--text);text-decoration:none;display:inline-block}
+.btn.primary{background:#164a78;border-color:#2a73b5}
+.btn.danger{border-color:var(--red);color:#ffb3b3}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],input[type=number],input[type=search],select{background:var(--panel);border:1px solid var(--line);
+  border-radius:6px;padding:5px 8px;min-width:0}
+.src{font-size:12px;color:var(--mute);margin-left:auto;text-align:right}
+.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;border:1px solid var(--line)}
+.badge.hi{background:#4a1c00;border-color:var(--orange);color:var(--orange)}
+.badge.warn{border-color:var(--yellow);color:var(--yellow)}
+main{padding:12px 16px 40px}
+.view[hidden]{display:none!important}
+/* 清單 */
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 130px)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid #0f2238;white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel2);color:var(--mute);font-weight:500;text-align:right;cursor:pointer;user-select:none;z-index:1}
+th.l,td.l{text-align:left}
+#tbl th.l,#tbl td.l{width:1%}   /* 代號、名稱、股期欄貼齊內容，多的寬度給數字欄 */
+td{text-align:right}
+tbody tr:hover{background:#0c1c33;cursor:pointer}
+th .arr{color:var(--cyan)}
+.small-tag{font-size:11px;color:var(--purple);margin-left:4px}
+/* 個股頁 */
+.dtop{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:baseline;margin-bottom:10px}
+.dtop h2{margin:0;font-size:22px}
+.big{font-size:26px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:110px}
+.chip label{display:block;font-size:11px;color:var(--mute)}
+.chip b{font-family:var(--mono);font-size:15px;font-weight:500}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.charthead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+#chart{height:calc(100vh - 270px);min-height:430px;position:relative}
+.legend{position:absolute;left:8px;top:4px;z-index:3;font-size:12px;pointer-events:none;font-family:var(--mono)}
+.tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.tabs button{background:transparent;border:1px solid var(--line);border-radius:6px;padding:4px 10px;color:var(--mute)}
+.tabs button.on{background:var(--grid);color:var(--text)}
+.form{display:grid;grid-template-columns:90px 1fr;gap:6px 8px;align-items:center}
+.form label{color:var(--mute);font-size:13px}
+.form input,.form select{width:100%}
+.list{max-height:calc(100vh - 330px);overflow:auto}
+.item{padding:7px 6px;border-bottom:1px solid #0f2238;display:flex;gap:8px;align-items:flex-start}
+.item:hover{background:#0c1c33}
+.item .t{flex:1;cursor:pointer}
+.item.on{background:#122a46}
+.item small{color:var(--mute)}
+.item input[type=color]{width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer;flex:none}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:4px;flex:none;margin-top:6px}
+.msg{font-size:12px;margin-top:6px;min-height:16px}
+.err{color:#ffb3b3}
+.note{font-size:12px;color:var(--mute)}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:16px;max-width:520px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+footer{font-size:12px;color:var(--mute);padding:8px 16px;border-top:1px solid var(--line)}
+.sum{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.wlbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.dnav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.dsearch,.wlwrap{position:relative}
+#dq{width:300px}
+.sugg{position:absolute;top:100%;left:0;z-index:30;min-width:300px;max-height:360px;overflow:auto;background:var(--panel2);
+  border:1px solid var(--line);border-radius:8px;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.sugg div{padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+.sugg div:hover,.sugg div.on{background:#163050}
+.sugg label{display:flex;gap:8px;padding:6px 10px;cursor:pointer}
+.quick{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.qchip{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2px 10px;font-size:12px;cursor:pointer;color:var(--text)}
+.qchip:hover{border-color:var(--cyan)}
+.qchip.cur{border-color:var(--cyan);background:#123052}
+.star-on{color:var(--yellow);border-color:var(--yellow)}
+</style>
+</head>
+<body>
+<nav class="topnav" id="topnav"></nav>
+<header>
+  <h1>股期看盤</h1>
+  <div class="seg" id="modeSeg"><button data-mode="stock">現股</button><button data-mode="fut">股期近月</button></div>
+  <button class="btn" id="backBtn" hidden>← 回清單</button>
+  <input type="search" id="q" placeholder="搜尋代號／名稱" style="width:170px">
+  <label class="note"><input type="checkbox" id="onlyHigh"> 只看 47 日新高</label>
+  <div class="src" id="src"></div>
+</header>
+<main>
+  <section class="view" id="vList">
+    <div class="wlbar">
+      <label class="note" for="wlSel">顯示</label> <select id="wlSel"></select>
+      <button class="btn" id="wlNew">＋新增自選清單</button>
+      <button class="btn" id="wlRen">改名</button>
+      <button class="btn danger" id="wlDel">刪除清單</button>
+      <span class="note" id="wlNote"></span>
+    </div>
+    <div class="wlbar"><button class="btn primary" id="updBtn">更新全部日 K</button> <span class="note" id="updNote"></span></div>
+    <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <p class="note" id="listNote"></p>
+  </section>
+
+  <section class="view" id="vDetail" hidden>
+    <div class="dnav">
+      <div class="dsearch"><input type="search" id="dq" placeholder="輸入代號或名稱切換（例：2330、CDF、台積）" autocomplete="off">
+        <div id="dqList" class="sugg" hidden></div></div>
+      <div class="wlwrap"><button class="btn" id="starBtn">☆ 加入自選</button><div id="starMenu" class="sugg" hidden></div></div>
+      <div class="quick"><span class="note">最近：</span><span id="recent"></span></div>
+      <div class="quick"><span class="note" id="wlQuickName">自選：</span><span id="wlQuick"></span></div>
+    </div>
+    <div class="dtop">
+      <h2 id="dName"></h2><span class="mute" id="dCode"></span>
+      <span class="big num" id="dLast"></span><span class="num" id="dChg"></span>
+      <span id="dNew"></span><span class="note" id="dBasis"></span>
+    </div>
+    <div class="chips" id="dChips"></div>
+    <div class="grid">
+      <div class="card">
+        <div class="charthead">
+          <div class="seg" id="resSeg"><button data-res="D">日K</button><button data-res="5">5分K</button><button data-res="1">走勢</button></div>
+          <label class="note"><input type="checkbox" id="maChk" checked> 均線 5/20/60</label>
+          <label class="note"><input type="checkbox" id="rsChk" checked> 相對大盤</label>
+          <button class="btn" id="clearMarks" title="清掉圖上所有事件標記">清除標記</button>
+          <span class="note" id="barSrc" style="margin-left:auto"></span>
+        </div>
+        <div id="chart"><div class="legend" id="legend"></div></div>
+      </div>
+      <div class="card">
+        <div class="tabs" id="sideTabs"><button data-tab="news">新聞</button><button data-tab="cal">行事曆</button></div>
+        <div id="tab-news"><p class="note">點標題在圖上標記那一天；點右邊色塊換顏色；↗ 開新聞原文。</p><div class="list" id="newsList"></div></div>
+        <div id="tab-cal" hidden><p class="note">點一筆在圖上標記（期間會整段上色）；點色塊換顏色。</p><div class="list" id="calList"></div></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+<footer>資料來源：群益 API（你自己的帳號：報價、K 線）；股期清單與群益還沒連上時的備用報價：臺灣期貨交易所、臺灣證券交易所、證券櫃檯買賣中心（MIS 與 OpenAPI）；鉅亨網、Google 新聞、Yahoo Finance。報價可能延遲，僅供參考；本工具只提供行情資訊與統計數字，不構成任何投資建議或買賣訊號，交易請自行判斷並承擔風險。</footer>
+
+
+
+
+<script>window.TOKEN = "__TOKEN__";</script>
+<script src="/static/common.js"></script>
+<script src="/vendor/lightweight-charts.js"></script>
+<script src="/static/ssf.js"></script>
+</body>
+</html>

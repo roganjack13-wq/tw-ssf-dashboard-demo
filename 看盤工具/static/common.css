@@ -1,0 +1,40 @@
+/* 群益看盤工具：三個分頁共用的上方導覽與連線狀態 */
+:root{--bg:#04070f;--panel:#0a1222;--panel2:#0e182c;--grid:#143352;--line:#1d3a5c;--text:#cfe6ff;--mute:#7d97b6;
+  --up:#ff5277;--down:#2ee6a8;--cyan:#38d6ff;--orange:#ffa940;--yellow:#ffd84d;--red:#ff4d4f;
+  --font:"Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;--mono:Consolas,"IBM Plex Mono",monospace}
+.topnav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 16px;background:#020409;border-bottom:1px solid var(--line);font:14px/1.4 var(--font)}
+.topnav .brand{font-weight:600;margin-right:10px;color:var(--text)}
+.topnav a{color:var(--mute);text-decoration:none;padding:5px 12px;border-radius:8px;border:1px solid transparent}
+.topnav a:hover{color:var(--text);border-color:var(--line)}
+.topnav a.on{color:var(--text);background:var(--grid);border-color:var(--line)}
+.topnav .conn{margin-left:auto;font-size:12px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.topnav .dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block}
+.topnav .dot.ok{background:var(--down)}
+.topnav .dot.bad{background:var(--red)}
+.alert{margin:10px 16px 0;padding:10px 14px;border:1px solid var(--red);border-radius:10px;background:#2a0b12;color:#ffd0d6;font:14px/1.5 var(--font)}
+.alert[hidden]{display:none}
+
+/* 群益登入 */
+.login[hidden]{display:none!important}
+.login{margin:8px 16px;padding:12px 14px;border:1px solid #2a4a6a;border-radius:10px;background:#0f1b2b;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.login label{display:flex;flex-direction:column;font-size:12px;color:#9fb3c8;gap:4px}
+.login label.chk{flex-direction:row;align-items:center;gap:6px}
+.login input[name=id],.login input[name=password]{background:#0a1320;border:1px solid #2a4a6a;border-radius:6px;color:#e6eef7;padding:6px 8px;font-size:15px;width:180px}
+.login button{background:#2f7de1;color:#fff;border:0;border-radius:6px;padding:8px 18px;font-size:15px;cursor:pointer}
+.login .msg{color:#ffb020;font-size:13px}
+.login .note{flex-basis:100%;font-size:12px;color:#7d97b6}
+@media (max-width:600px){.login input[name=id],.login input[name=password]{width:100%}}
+
+/* 證券／期貨連線燈、登出 */
+.mk{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#9fb3c8;margin-left:12px;cursor:help}
+.mk i{width:9px;height:9px;border-radius:50%;background:#556;display:inline-block}
+.mk.ok i{background:#2ecc71}.mk.warn i{background:#ffb020}.mk.bad i{background:#ff4d4f}.mk.idle i{background:#5b8def}
+.logout{margin-left:12px;background:transparent;border:1px solid #3a5878;color:#cfe0f2;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}
+.logout:hover{background:#1b2c42}
+.logout[hidden]{display:none}
+.mk em{font-style:normal}
+.mk.ok em{color:#2ecc71}.mk.warn em{color:#ffb020}.mk.bad em{color:#ff6b6b}
+.delay{display:inline-block;font-size:11px;color:#1a1200;background:#ffb020;border-radius:4px;padding:0 4px;margin-left:4px;font-weight:600;cursor:help}
+.delay.big{font-size:12px;padding:1px 6px}
+.login .msg{flex-basis:100%}
+.loginerr{color:#ff6b6b;font-size:16px}
