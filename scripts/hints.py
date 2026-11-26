@@ -22,8 +22,8 @@ HINTS: dict[int, str] = {
     1128: "憑證元件初始化失敗。重開機後再試；還是不行請重新申請憑證。",
     1129: "登入太快了，等 5 秒再試。",
     2017: "程式沒有先註冊公告就登入（程式問題）。請截圖給你的營業員看。",
-    2018: "還沒簽 API 同意書，或不是網路戶。請照群益 API 事前準備的「簽署同意書」簽署。",
-    2019: "還沒簽期貨 API 下單聲明書，或不是期貨網路戶。請照群益 API 事前準備的「簽署同意書」簽署。",
+    2018: "還沒簽 API 同意書，或不是網路戶。請到群益「同意書簽署」簽署：https://tradeweb.capital.com.tw/Login.aspx?Source=L&Action=TSWEB/agreeList.aspx",
+    2019: "還沒簽期貨 API 下單聲明書，或不是期貨網路戶。請到群益「同意書簽署」簽署：https://tradeweb.capital.com.tw/Login.aspx?Source=L&Action=TSWEB/agreeList.aspx",
     1074: "這個商品或功能要先簽同意書。請照群益 API 事前準備的「簽署同意書」簽署。",
     3021: "網路連不上群益。檢查網路，或公司網路擋住了，換一個網路試試。",
     3030: "行情連線數超過上限。把策略王或其他看盤程式關掉再試。",
@@ -51,10 +51,43 @@ def mask(text: str, keep: int = 4) -> str:
 
 
 DEFAULT_DLL = r"C:\SKCOM\x64\SKCOM.dll"
+SKCOM_TYPELIB = "{75AAD71C-8F4F-4F1F-9AEE-3D41A8C9BA5E}"     # 群益 SKCOMLib 的類型庫代碼
+INSTALL_URL = "https://www.capital.com.tw/apiforum/docs/envSettings/registerSKCOM/process/"
+AGREE_URL = "https://tradeweb.capital.com.tw/Login.aspx?Source=L&Action=TSWEB/agreeList.aspx"
+
+
+def _registered_dll() -> str:
+    """照群益官方流程執行 SKCOM_x64.exe 安裝後，元件會註冊在 Windows 登錄檔：從那裡找 64 位元 SKCOM.dll 的位置。"""
+    try:
+        import winreg
+        flag = winreg.KEY_READ | winreg.KEY_WOW64_64KEY
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, "TypeLib\\" + SKCOM_TYPELIB, 0, flag) as k:
+            vers, i = [], 0
+            while True:
+                try:
+                    vers.append(winreg.EnumKey(k, i))
+                except OSError:
+                    break
+                i += 1
+            for v in sorted(vers, reverse=True):
+                try:
+                    with winreg.OpenKey(k, v + "\\0\\win64", 0, flag) as w:
+                        path = winreg.QueryValueEx(w, None)[0]
+                    if path and os.path.exists(path):
+                        return path
+                except OSError:
+                    continue
+    except Exception:   # noqa: BLE001
+        pass
+    return ""
 
 
 def dll_path() -> str:
-    return os.environ.get("SKCOM_DLL", DEFAULT_DLL)
+    """SKCOM.dll 在哪：環境變數 SKCOM_DLL → Windows 登錄檔（官方安裝程式註冊的）→ C:/SKCOM/x64。"""
+    env = os.environ.get("SKCOM_DLL")
+    if env:
+        return env
+    return _registered_dll() or DEFAULT_DLL
 
 
 def log_dir() -> str:

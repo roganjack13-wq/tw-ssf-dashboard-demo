@@ -694,6 +694,14 @@ def idle_forever() -> None:
 
 def run_skcom() -> int:
     from skcom_base import SkcomError, SkcomSession, credentials_from_env, real_price
+    from hints import INSTALL_URL
+
+    if not os.path.exists(dll_path()):
+        set_status("找不到群益 API 元件", ok=False,
+                   error="請照群益官方「安裝群益COM元件流程」：下載群益 API 元件壓縮檔、解壓縮，進「元件」資料夾 → x64 → 執行 SKCOM_x64.exe → 按「是」。"
+                         "說明：" + INSTALL_URL + "　裝好後關掉黑色視窗，重新雙擊「2_啟動看盤工具.bat」。")
+        idle_forever()
+        return 2
 
     try:
         creds: Optional[tuple] = credentials_from_env()     # 上次勾「記住」存在 Windows 認證管理員的
@@ -777,6 +785,7 @@ def run_skcom() -> int:
                 s.quote_stocks_ready = False
         s.on("quote.OnConnection", on_conn)
 
+        from hints import AGREE_URL as AGREE
         last_quote: Dict[str, float] = {}           # 證券／期貨最後一次收到報價的時間
         products = {"stock": False, "fut": False}    # 群益商品檔有沒有下載到（沒有＝多半是同意書沒簽）
 
@@ -839,7 +848,7 @@ def run_skcom() -> int:
                               + ("（現股報價改用證交所公開資料，有延遲）" if k == "stock" else "")}
                 elif acct[k] and not products[k]:
                     out[k] = {"level": "bad", "short": "API 未開通",
-                              "text": "有%s戶，但%s API 還沒開通完成（API 同意書／下單聲明書還沒簽或審核中）" % (name, name)
+                              "text": "有%s戶，但%s API 還沒開通完成（API 同意書／下單聲明書還沒簽或審核中；簽署：%s）" % (name, name, AGREE)
                               + ("；現股報價改用證交所公開資料，有延遲" if k == "stock" else "")}
                 elif not products[k]:
                     out[k] = {"level": "bad", "text": ("沒有證券商品資料：這個帳號可能沒有證券戶，或證券 API 同意書還沒簽（現股報價改用證交所公開資料）"

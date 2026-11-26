@@ -18,8 +18,13 @@ https://www.capital.com.tw/apiforum/docs/preparations/
 
 1. 申請**憑證**（登入群益 API 一定要有效憑證，只看盤也一樣）
 2. 用**連線測試小程式**登入測試（請用 v6.0：https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip ，v5.0 太舊會出現 513）
-3. 簽署 **API 同意書**（證券、期貨各自要簽）
-4. 安裝群益 API 元件（SKCOM），預設路徑 `C:\SKCOM\x64\SKCOM.dll`（放別的地方可設環境變數 `SKCOM_DLL`）
+3. 簽署 **API 同意書**（證券、期貨各自要簽）：https://tradeweb.capital.com.tw/Login.aspx?Source=L&Action=TSWEB/agreeList.aspx
+4. 安裝群益 API 元件（官方流程：https://www.capital.com.tw/apiforum/docs/envSettings/registerSKCOM/process/ ）
+   1. 到群益「下載專區」下載 API 元件壓縮檔並解壓縮：https://www.capital.com.tw/apiforum/downloads
+   2. 進「元件」資料夾 → **x64**
+   3. 執行 **`SKCOM_x64.exe`**，跳出「是否要安裝元件」按「**是**」，出現安裝成功就好
+
+   看盤工具會自動從 Windows 找到裝好的元件；找不到時畫面會提醒（也可以用環境變數 `SKCOM_DLL` 指定 SKCOM.dll 的位置）。
 
 不會的話，請你的群益營業員協助。
 
