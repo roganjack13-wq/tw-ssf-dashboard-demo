@@ -5,7 +5,10 @@ cd /d "%~dp0"
 title Kanpan Tool
 python -c "import sys; sys.exit(0 if sys.maxsize > 2**32 else 1)" >nul 2>nul
 if errorlevel 1 (
-  echo 找不到可以用的 64 位元 Python：請先完成群益 API 串接（不會的話請你的營業員協助）。
+  echo 找不到可以用的 64 位元 Python。
+  echo 請到 https://www.python.org/downloads/windows/ 下載「Windows installer (64-bit)」，
+  echo 安裝第一個畫面一定要勾「Add python.exe to PATH」，裝好後再雙擊這個檔案一次。
+  echo 不會的話請你的群益營業員協助。
   pause
   exit /b 1
 )

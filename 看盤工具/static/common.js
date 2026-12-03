@@ -65,7 +65,7 @@
         if (loggingOut) { alert.hidden = false; alert.innerHTML = '<b>已登出群益</b>，看盤工具重新啟動中，畫面會自動回到登入頁…'; }
         mk('mkStock', d.ok && d.markets ? d.markets.stock : null);
         mk('mkFut', d.ok && d.markets ? d.markets.fut : null);
-        document.getElementById('logoutBtn').hidden = !(d.ok || (d.error && !d.need_login));
+        document.getElementById('logoutBtn').hidden = !(d.ok || /斷線/.test(d.status || ''));
       })
       .catch(function (e) {
         document.getElementById('connDot').className = 'dot bad';

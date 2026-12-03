@@ -38,3 +38,4 @@
 .delay.big{font-size:12px;padding:1px 6px}
 .login .msg{flex-basis:100%}
 .loginerr{color:#ff6b6b;font-size:16px}
+.alert{overflow-wrap:anywhere;word-break:break-word}
