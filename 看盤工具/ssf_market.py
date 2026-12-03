@@ -72,6 +72,25 @@ def market_open(now=None) -> bool:
     return now.weekday() < 5 and dt.time(8, 30) <= now.time() <= dt.time(13, 50)
 
 
+def night_session(now=None) -> bool:
+    """期貨夜盤時段：週一～週五 15:00 到隔天 05:00（週五夜盤到週六 05:00）。"""
+    now = now or dt.datetime.now()
+    t, wd = now.time(), now.weekday()
+    return (wd < 5 and t >= dt.time(15, 0)) or (1 <= wd <= 5 and t < dt.time(5, 0))
+
+
+def night_set() -> set:
+    """有夜盤的股期契約（期交所商品表的「夜盤」欄）。"""
+    return {r["fut"] for r in (_univ["rows"] or []) if r.get("night")}
+
+
+def night_quote(fut: str) -> dict | None:
+    """這個股期在夜盤時段的群益報價（5 分鐘內有更新才算）。"""
+    with CAP_LOCK:
+        q = CAP["night"].get(fut)
+    return q if q and time.time() - q.get("at", 0) < 300 else None
+
+
 # ---------------------------------------------------------------- 股期清單
 _univ = {"date": "", "rows": [], "fail_at": 0.0}
 _univ_lock = threading.Lock()
@@ -226,7 +245,7 @@ _qlock = threading.Lock()
 
 
 # ---------------------------------------------------------------- 盤中報價（群益 API，app.py 主執行緒輪流訂閱後寫進來）
-CAP = {"fut": {}, "stk": {}, "at": 0.0, "cycle": 0.0}
+CAP = {"fut": {}, "stk": {}, "night": {}, "at": 0.0, "cycle": 0.0}   # night：有夜盤的股期在夜盤時段的群益報價
 CAP_LOCK = threading.Lock()
 FOCUS = {"codes": [], "at": 0.0}       # 股期看盤目前打開的那一檔（群益代碼），優先即時
 

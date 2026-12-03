@@ -114,6 +114,8 @@ def quote_delay(q) -> str:
     if not q:
         return ""
     if q.get("src") != "群益":
+        if not market.market_open():    # 日盤收盤後，公開資料就是收盤值，不算延遲（夜盤另外顯示）
+            return ""
         return q.get("src") or "交易所公開資料（延遲）"
     if market.market_open() and q.get("time") and q.get("date") == dt.date.today().strftime("%Y%m%d"):
         t = q["time"]
@@ -148,14 +150,27 @@ def _row(key, c, q, base, extra):
             "has_k": bool(base), "live": live, "date": st.get("date"), "delay": quote_delay(q) if live else "", **extra}
 
 
+def _night(c: dict, ns: bool) -> dict:
+    """夜盤時段：有夜盤的股期附上群益夜盤價；沒有夜盤的標「沒夜盤」。不是夜盤時段回空的。"""
+    if not ns:
+        return {}
+    if not c.get("night"):
+        return {"night_tag": "沒夜盤"}
+    nq = market.night_quote(c["fut"])
+    if not nq:
+        return {"night_tag": "夜盤：等群益報價" if kline.ENGINE.ready else "夜盤：要登入群益"}
+    return {"night": {"last": nq.get("last"), "high": nq.get("high"), "low": nq.get("low"), "vol": nq.get("vol")}}
+
+
 def api_list(mode: str) -> dict:
     futs, stks, src = market.quotes()
     rows = []
     if mode == "fut":
+        ns = market.night_session()
         for c in market.load_universe():
             q = futs.get(c["fut"])
             rows.append(_row(c["fut"], c, q, market.base_for("fut", c["fut"]),
-                             extra={"ym": (q or {}).get("ym", ""), "small": c["small"]}))
+                             extra={"ym": (q or {}).get("ym", ""), "small": c["small"], **_night(c, ns)}))
     else:
         for sid, cons in market.by_stock().items():
             q = stks.get(sid)
@@ -189,7 +204,8 @@ def api_detail(fut: str, mode: str) -> dict:
     rs = market.rel_strength(bars[-120:], idx)
     return {"contract": c, "siblings": market.by_stock().get(c["sid"], []), "quote": q, "fut_quote": futs.get(fut),
             "stock_quote": stks.get(c["sid"]), "index_quote": stks.get("t00"), "stats": st, "live": live,
-            "rs_diff": rs["diff"], "src": src, "mode": mode, "delay": quote_delay(q)}
+            "rs_diff": rs["diff"], "src": src, "mode": mode, "delay": quote_delay(q),
+            **_night(c, market.night_session())}
 
 
 def api_bars(fut: str, mode: str, res: str) -> dict:
@@ -609,9 +625,14 @@ class Rotator:
         n = dt.datetime.now()
         stk_date = n.strftime("%Y%m%d") if n.weekday() < 5 and n.time() >= dt.time(9, 0) else ""
         y, m, exp = market.near_month()
+        night = market.night_session() and not fut_win
+        nset = market.night_set() if night else set()
         for kind, key, code in entries:
+            to_night = False
             if kind == "fut" and not fut_win:           # 夜盤時段群益給的是夜盤價，不寫進日盤報價
-                continue
+                if key not in nset:
+                    continue
+                to_night = True                         # 有夜盤的股期：另外存成夜盤報價
             st, rc = self.s.get_stock(code)
             if rc != 0 or not getattr(st, "bstrStockNo", ""):
                 continue
@@ -623,6 +644,10 @@ class Rotator:
             if kind == "fut":
                 q.update(date=n.strftime("%Y%m%d"), sym="%s%s%d-F" % (key, market.MONTH_CODE[m - 1], y % 10),
                          ym="%d%02d" % (y, m), expiry=exp.isoformat())
+            if to_night:
+                q["at"] = time.time()
+                market.cap_put("night", key, q)
+                continue
             market.cap_put("fut" if kind == "fut" else "stk", key, q)
 
     def step(self, force: bool = False) -> None:
@@ -640,7 +665,8 @@ class Rotator:
         with market.CAP_LOCK:
             market.CAP["at"] = now
         stk_win, fut_win = self._windows()
-        pool = [e for e in (self.pool or []) if (e[0] == "fut" and fut_win)
+        nset = market.night_set() if (market.night_session() and not fut_win) else set()
+        pool = [e for e in (self.pool or []) if (e[0] == "fut" and (fut_win or e[1] in nset))
                 or (e[0] != "fut" and (stk_win or self.first_round))]
         fixed: List[str] = []
         for c in self.fixed + [e[2] for e in focus]:

@@ -21,6 +21,14 @@
     return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN }, body: JSON.stringify(body || {}) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); });
   }
+  function nightTag(r) {
+  // 清單成交價旁：夜盤時段才有
+  if (r.night) {
+    var ch = r.night.last && r.last ? r.night.last - r.last : null;
+    return ' <span class="night-tag ' + cls(ch) + '" title="群益夜盤價，對比日盤收盤">夜 ' + fp(r.night.last) + (ch == null ? '' : ' ' + sign(ch, fp(ch))) + '</span>';
+  }
+  return r.night_tag ? ' <span class="night-tag mute">' + esc(r.night_tag) + '</span>' : '';
+}
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fp(x) { return x == null || !isFinite(x) ? '—' : Number(x).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
   function fi(x) { return x == null || !isFinite(x) ? '—' : Math.round(x).toLocaleString('en-US'); }
@@ -96,7 +104,7 @@
         if (k === 'sid' || k === 'fut') return '<td class="l num">' + esc(v) + '</td>';
         if (k === 'futs') return '<td class="l num mute">' + esc((v || []).join(' ')) + '</td>';
         if (k === 'ym') return '<td class="num mute">' + esc(v ? v.slice(2, 4) + '/' + v.slice(4) : '') + '</td>';
-        if (k === 'last') return '<td class="num ' + c + '">' + fp(v) + (r.delay ? ' <span class="delay" title="' + esc(r.delay) + '">延遲</span>' : '') + '</td>';
+        if (k === 'last') return '<td class="num ' + c + '">' + fp(v) + (r.delay ? ' <span class="delay" title="' + esc(r.delay) + '">延遲</span>' : '') + nightTag(r) + '</td>';
         if (k === 'chg') return '<td class="num ' + c + '">' + sign(v, fp(v)) + '</td>';
         if (k === 'pct') return '<td class="num ' + c + '">' + sign(v, fp(v) + '%').replace('%%', '%') + '</td>';
         if (k === 'vol') return '<td class="num">' + fi(v) + '</td>';
@@ -202,6 +210,15 @@
         (over ? '' : '<div class="chip" title="統計參考：振幅若達到 5 日平均時，最高或最低會到的價位；不是目標價或買賣建議"><label>振幅達' + (live ? '' : '前') + ' 5 日平均的位置</label>' +
           '<b>' + fp(a.up_at) + ' ／ ' + fp(a.down_at) + '</b><div class="note">最低＋平均振幅 ／ 最高－平均振幅（統計參考，非目標價）</div></div>');
     }
+    function nightChip() {
+      // 夜盤時段：有夜盤的股期顯示群益夜盤價（對比日盤收盤），沒有夜盤的寫「沒夜盤」
+      if (S.mode !== 'fut' || !(d.night || d.night_tag)) return '';
+      if (!d.night) return '<div class="chip"><label>夜盤</label><b class="mute">' + esc(d.night_tag) + '</b></div>';
+      var dayPx = d.fut_quote && (d.fut_quote.last || d.fut_quote.ref), n = d.night.last;
+      var ch = n && dayPx ? n - dayPx : null;
+      return '<div class="chip"><label>夜盤價（群益）</label><b class="' + cls(ch) + '">' + fp(n) + '</b>' +
+        '<div class="note">' + (ch == null ? '' : '對比日盤收盤 ' + sign(ch, fp(ch)) + '（' + sign(ch, fp(ch / dayPx * 100)) + '%）') + '</div></div>';
+    }
     function pairChip() {
       // 股期頁顯示現股股價、現股頁顯示股期近月價；價差＝股期－現股
       var o = S.mode === 'fut' ? d.stock_quote : d.fut_quote, me = S.mode === 'fut' ? d.fut_quote : d.stock_quote;
@@ -214,7 +231,7 @@
         (basis == null ? '' : '；價差（股期－現股）' + sign(basis, fp(basis))) + '</div></div>';
     }
     $('#dChips').innerHTML =
-      pairChip() +
+      pairChip() + nightChip() +
       '<div class="chip"><label>' + (d.live ? '當日最高' : '最高（' + esc(st.date || '') + '）') + '</label><b>' + fp(st.high) + '</b></div>' +
       '<div class="chip"><label>' + (d.live ? '當日最低' : '最低（' + esc(st.date || '') + '）') + '</label><b>' + fp(st.low) + '</b></div>' +
       '<div class="chip"><label>5 日平均振幅</label><b>' + fp(st.amp5) + '%</b><div class="note">平均 ' + fp(st.amp5_pts) + ' 元</div></div>' +

@@ -36,6 +36,7 @@
 .mk.ok em{color:#2ecc71}.mk.warn em{color:#ffb020}.mk.bad em{color:#ff6b6b}
 .delay{display:inline-block;font-size:11px;color:#1a1200;background:#ffb020;border-radius:4px;padding:0 4px;margin-left:4px;font-weight:600;cursor:help}
 .delay.big{font-size:12px;padding:1px 6px}
+.night-tag{display:inline-block;font-size:11px;border:1px solid #3a4660;border-radius:4px;padding:0 4px;margin-left:4px;white-space:nowrap}
 .login .msg{flex-basis:100%}
 .loginerr{color:#ff6b6b;font-size:16px}
 .alert{overflow-wrap:anywhere;word-break:break-word}
