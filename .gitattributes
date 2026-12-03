@@ -1,2 +1,2 @@
-﻿# bat 一定要 CRLF（只有 LF 的 bat 會被 cmd 讀錯），原樣存，不做換行轉換
+# bat must keep CRLF line endings (LF-only bat breaks cmd)
 *.bat -text
