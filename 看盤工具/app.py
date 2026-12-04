@@ -116,6 +116,13 @@ def quote_delay(q) -> str:
     if q.get("src") != "群益":
         if not market.market_open():    # 日盤收盤後，公開資料就是收盤值，不算延遲（夜盤另外顯示）
             return ""
+        src = str(q.get("src") or "")
+        open_t = dt.time(9, 0) if ("證交所" in src or "櫃" in src) else dt.time(8, 45)   # 現股 9:00、股期 8:45 開盤
+        if dt.datetime.now().time() < open_t:   # 盤前：還沒開始交易，顯示的是前一日收盤
+            return ""
+        d = str(q.get("date") or "").replace("/", "").replace("-", "")
+        if d and d[-8:] != dt.date.today().strftime("%Y%m%d"):   # 資料日期不是今天＝前一日收盤值
+            return ""
         return q.get("src") or "交易所公開資料（延遲）"
     if market.market_open() and q.get("time") and q.get("date") == dt.date.today().strftime("%Y%m%d"):
         t = q["time"]
