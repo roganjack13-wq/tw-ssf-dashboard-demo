@@ -280,7 +280,7 @@ def minutes(code: str, days: int = 10) -> List[Dict[str, Any]]:
     p = _path("min", code)
     with _lock("M" + code):
         old = _read(p)
-        if old and _fresh_today(p) and not _after_close_refetch(p):
+        if old and _fresh_today(p) and not _after_close_refetch(p, old):
             return old
         today = dt.date.today()
         try:
@@ -297,14 +297,21 @@ def minutes(code: str, days: int = 10) -> List[Dict[str, Any]]:
         return rows or old
 
 
-def _after_close_refetch(p: Path) -> bool:
-    """盤中抓的分 K 沒有今天；收盤（14:00）後再開就重抓一次，把今天補進來。"""
+def _after_close_refetch(p: Path, old: Optional[List[Dict[str, Any]]] = None) -> bool:
+    """盤中抓的分 K 沒有今天；收盤（14:00）後再開就重抓一次，把今天補進來。
+    群益現股分 K 收盤後要過一陣子才有今天：抓回來還沒有今天的話，每 10 分鐘再試一次。"""
     try:
         mt = dt.datetime.fromtimestamp(p.stat().st_mtime)
     except OSError:
         return True
     now = dt.datetime.now()
-    return now.weekday() < 5 and now.time() >= dt.time(14, 0) and mt.time() < dt.time(14, 0)
+    if not (now.weekday() < 5 and now.time() >= dt.time(14, 0)):
+        return False
+    if mt.time() < dt.time(14, 0):
+        return True
+    if old and time.strftime("%Y-%m-%d", time.gmtime(old[-1]["time"])) < now.strftime("%Y-%m-%d"):
+        return (now - mt).total_seconds() >= 600
+    return False
 
 
 def fetch(code: str, kind: str, start: str, end: str, minutes_n: int = 1) -> List[Dict[str, Any]]:
