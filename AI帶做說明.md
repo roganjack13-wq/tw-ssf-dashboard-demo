@@ -53,7 +53,7 @@
 
 ### 第 7 步：下載看盤工具
 
-- 打開 https://github.com/roganjack13-wq/tw-ssf-dashboard → 綠色「**Code**」→「**Download ZIP**」。
+- 打開 https://github.com/roganjack13-wq/tw-ssf-dashboard-demo → 綠色「**Code**」→「**Download ZIP**」。
 - 對 ZIP 按右鍵 →「**解壓縮全部**」，放到好找的地方（例如桌面）。**不要直接在 ZIP 裡面雙擊執行。**
 
 ### 第 8 步：啟動
