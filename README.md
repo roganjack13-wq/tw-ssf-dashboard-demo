@@ -2,7 +2,7 @@
 
 用**你自己的群益 API 帳號**，在自己的電腦上看股票期貨的看盤小工具。雙擊就能用，不需要 AI、不需要寫程式。
 
-> 🤖 **想讓 AI 帶你裝？** 把這個網址貼給 ChatGPT、Claude 或 Gemini，跟它說「請照 AI帶做說明.md 一步一步帶我安裝」。（AI 助理請讀 [AI帶做說明.md](AI帶做說明.md)）
+> 🤖 **想讓 AI 帶你裝？** 把這個網址貼給 ChatGPT、Claude 或 Gemini，跟它說「請照 AI說明 一步一步帶我安裝」。（AI 助理請讀 [AI帶做說明.md](AI帶做說明.md)）
 >
 > 💻 **有桌面版 AI（Claude Code、Codex）？** 下載解壓後，在這個資料夾打開它，說「幫我安裝群益看盤」。它會自己裝 Python 套件、下載官方測試小程式與 API 元件；申請憑證、簽同意書、輸入密碼、按「是」要你本人做（見 [AGENTS.md](AGENTS.md)）。
 
@@ -20,7 +20,7 @@
 
 https://www.capital.com.tw/apiforum/docs/preparations/
 
-1. 申請**憑證**（登入群益 API 一定要有效憑證，只看盤也一樣）
+1. 申請**憑證**：下載群益「憑證精靈」https://www.capital.com.tw/web/#/certificate/ap ，安裝後登入、收手機驗證碼、申請憑證（登入群益 API 一定要有效憑證，只看盤也一樣）
 2. 用**連線測試小程式**登入測試（請用 v6.0：https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip ，v5.0 太舊會出現 513）
 3. 簽署 **API 同意書**（證券、期貨各自要簽）：https://tradeweb.capital.com.tw/Login.aspx?Source=L&Action=TSWEB/agreeList.aspx
 4. 安裝群益 API 元件（官方流程：https://www.capital.com.tw/apiforum/docs/envSettings/registerSKCOM/process/ ）
