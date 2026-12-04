@@ -24,7 +24,7 @@
 ### 第 2 步：申請憑證
 
 - 照群益官方「事前準備」的「申請憑證」：https://www.capital.com.tw/apiforum/docs/preparations/
-- 到 https://www.capital.com.tw/web/#/certificate/ap 下載「憑證精靈」，安裝後打開 → 登入 → 手機收驗證碼 → 申請憑證。
+- 到憑證專區 https://www.capital.com.tw/web/#/certificate/ap 按「立即申請」，會下載憑證工具 → 打開後登入，就可以申請憑證。
 - **登入群益 API 一定要有效憑證，只看盤也一樣。**
 
 ### 第 3 步：連線測試小程式

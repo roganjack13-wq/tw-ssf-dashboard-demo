@@ -32,7 +32,7 @@
 
 | 事情 | 告訴客戶 |
 |---|---|
-| 申請憑證 | 照官方事前準備 https://www.capital.com.tw/apiforum/docs/preparations/ ：到 https://www.capital.com.tw/web/#/certificate/ap 下載「憑證精靈」→ 安裝打開 → 登入 → 手機驗證碼 → 申請憑證（AI 可以幫忙打開下載頁，下載後的安裝、登入、驗證碼都由客戶自己做）。**登入 API 一定要有效憑證，只看盤也一樣** |
+| 申請憑證 | 照官方事前準備 https://www.capital.com.tw/apiforum/docs/preparations/ ：到憑證專區 https://www.capital.com.tw/web/#/certificate/ap 按「立即申請」→ 會下載憑證工具 → 打開後登入就可以申請憑證（AI 可以幫忙打開這一頁，按申請、登入都由客戶自己做）。**登入 API 一定要有效憑證，只看盤也一樣** |
 | 連線測試小程式登入 | 打開步驟 D 的 `SKCOMVerifyDJ.exe`，自己輸入身分證字號和密碼登入一次 |
 | 簽 API 同意書 | https://tradeweb.capital.com.tw/Login.aspx?Source=L&Action=TSWEB/agreeList.aspx ，證券、期貨各自要簽，簽完馬上生效 |
 | 按「是」 | 安裝元件、安裝 Python 時 Windows 跳出的確認視窗 |

@@ -22,7 +22,7 @@
 
 https://www.capital.com.tw/apiforum/docs/preparations/
 
-1. 申請**憑證**：下載群益「憑證精靈」https://www.capital.com.tw/web/#/certificate/ap ，安裝後登入、收手機驗證碼、申請憑證（登入群益 API 一定要有效憑證，只看盤也一樣）
+1. 申請**憑證**：到群益憑證專區 https://www.capital.com.tw/web/#/certificate/ap 按「立即申請」，會下載憑證工具，打開後登入就可以申請憑證（登入群益 API 一定要有效憑證，只看盤也一樣）
 2. 用**連線測試小程式**登入測試（請用 v6.0：https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip ，v5.0 太舊會出現 513）
 3. 簽署 **API 同意書**（證券、期貨各自要簽）：https://tradeweb.capital.com.tw/Login.aspx?Source=L&Action=TSWEB/agreeList.aspx
 4. 安裝群益 API 元件（官方流程：https://www.capital.com.tw/apiforum/docs/envSettings/registerSKCOM/process/ ）
