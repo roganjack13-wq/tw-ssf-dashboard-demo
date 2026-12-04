@@ -206,9 +206,7 @@
           '<div class="note">' + fp(a.today_pts) + ' 元；已走平均振幅的 <b class="' + (over ? 'up' : '') + '">' + fp(a.used) + '%</b></div></div>' +
         '<div class="chip"><label>對比' + (live ? '' : '前') + ' 5 日平均振幅（' + fp(a.avg_pts) + ' 元／' + fp(a.avg_pct) + '%）</label>' +
           '<b class="' + (over ? 'up' : '') + '">' + (over ? '多 ' + fp(-a.left_pct) + '%' : '少 ' + fp(a.left_pct) + '%') + '</b>' +
-          '<div class="note">' + (over ? '已超過平均 ' + fp(-a.left_pts) + ' 元' : '還差 ' + fp(a.left_pts) + ' 元達到平均') + '</div></div>' +
-        (over ? '' : '<div class="chip" title="統計參考：振幅若達到 5 日平均時，最高或最低會到的價位；不是目標價或買賣建議"><label>振幅達' + (live ? '' : '前') + ' 5 日平均的位置</label>' +
-          '<b>' + fp(a.up_at) + ' ／ ' + fp(a.down_at) + '</b><div class="note">最低＋平均振幅 ／ 最高－平均振幅（統計參考，非目標價）</div></div>');
+          '<div class="note">' + (over ? '已超過平均 ' + fp(-a.left_pts) + ' 元' : '還差 ' + fp(a.left_pts) + ' 元達到平均') + '</div></div>';   // 示範版：不顯示「振幅達 5 日平均的位置」
     }
     function nightChip() {
       // 夜盤時段：有夜盤的股期顯示群益夜盤價（對比日盤收盤），沒有夜盤的寫「沒夜盤」
@@ -419,6 +417,7 @@
     if (!S.candle) return;
     (S.ampLines || []).forEach(function (l) { try { l.series.removePriceLine(l.line); } catch (e) { } });
     S.ampLines = [];
+    return;   // 示範版：K 線圖不畫均振幅上緣／下緣
     var a = S.detail && S.detail.stats && S.detail.stats.amp_today;
     if (!a || a.used == null || a.left_pts <= 0) return;
     [[a.up_at, '均振幅上緣'], [a.down_at, '均振幅下緣']].forEach(function (x) {
