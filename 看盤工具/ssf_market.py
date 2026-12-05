@@ -321,7 +321,7 @@ def _refresh_inner(force=False):
                 _q["err"] = f"股期報價抓取失敗：{e}"
                 _q["fut"] = (now, _q["fut"][1], _q["fut"][2])
         if force or now - _q["stk"][0] > max(ttl, 10):
-            stocks = sorted({(r["sid"], r["market"]) for r in load_universe()}) + [("t00", "tse")]
+            stocks = sorted({(r["sid"], r["market"]) for r in load_universe()}) + [("t00", "tse"), ("o00", "otc")]
             s = _twse_quotes(stocks)
             spot = _q["fut"][2]
             for sid, v in spot.items():      # 證交所沒回的、或成交價欄是「-」的，用期交所現貨欄補

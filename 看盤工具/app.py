@@ -87,6 +87,8 @@ STATE_LOCK = threading.Lock()
 COMMANDS: "queue.Queue[Dict[str, Any]]" = queue.Queue()
 TICK: Dict[str, Any] = {"code": "", "mk": None, "dec": 2, "bars": {}}
 IDXT: Dict[str, Any] = {"code": "TSEA", "mk": None, "dec": 2, "bars": {}}     # 加權指數今天的逐筆（相對大盤用）
+IDXO: Dict[str, Any] = {"code": "OTCA", "mk": None, "dec": 2, "bars": {}}     # 櫃買指數今天的逐筆（右側「大盤」分頁）
+INDICES: Dict[str, Any] = {}        # 群益的加權／櫃買指數報價（主執行緒每秒更新）
 TICK_LOCK = threading.Lock()
 
 
@@ -263,6 +265,30 @@ def api_bars(fut: str, mode: str, res: str) -> dict:
     return {"res": res, "bars": r["bars"], "src": r["src"], "rs": rs, "rs_src": idx["src"], "delayed": delayed}
 
 
+IDX_LIST = (("TSEA", "t00", "加權指數"), ("OTCA", "o00", "櫃買指數"))
+
+
+def api_indices() -> dict:
+    """右側「大盤」分頁：加權、櫃買指數的報價＋今天的 1 分 K 走勢（群益連上時全部用群益）。"""
+    _, stks, _ = market.quotes()
+    out = []
+    for code, mis, name in IDX_LIST:
+        g = INDICES.get(code)
+        q = dict(g) if g and time.time() - g["at"] < 60 and g.get("last") else stks.get(mis)
+        bars, src = [], "群益連上後顯示走勢"
+        if kline.ENGINE.ready:
+            try:
+                r = watch_bars(code, "1")
+                bars, src = r["bars"], r["src"]
+            except kline.KlineError as e:
+                src = str(e)
+        last, ref = (q or {}).get("last"), (q or {}).get("ref")
+        out.append({"code": code, "name": name, "quote": q, "bars": bars, "src": src,
+                    "chg": round(last - ref, 2) if last and ref else None,
+                    "pct": round((last - ref) / ref * 100, 2) if last and ref else None})
+    return {"indices": out, "time": dt.datetime.now().strftime("%H:%M:%S")}
+
+
 def load_ssf_watch() -> dict:
     try:
         d = json.loads(SSF_WATCH.read_text("utf-8"))
@@ -306,7 +332,7 @@ def watch_state() -> dict:
 
 def _today_minute_bars(code: str) -> List[Dict[str, Any]]:
     with TICK_LOCK:
-        t = TICK if TICK["code"] == code else IDXT if IDXT["code"] == code else None
+        t = next((x for x in (TICK, IDXT, IDXO) if x["code"] == code), None)
         if t is None:
             return []
         return [dict(t["bars"][k]) for k in sorted(t["bars"])]
@@ -434,6 +460,8 @@ class H(BaseHTTPRequestHandler):
                 if not c:
                     raise ValueError("找不到這個契約")
                 return self._json({"news": ssf_events.news(c["sid"], c["name"]), "calendar": ssf_events.calendar(c["sid"])})
+            if path == "/api/indices":
+                return self._json(api_indices())
             if path == "/api/update_all":
                 return self._json(dict(market.update_all()))
         except (ValueError, kline.KlineError) as e:
@@ -575,6 +603,7 @@ def forget_credentials() -> dict:
 
 # ---------------------------------------------------------------- 主執行緒：群益
 INDEX_CODE = "TSEA"       # 群益的加權指數代碼
+OTC_INDEX_CODE = "OTCA"   # 群益的櫃買指數代碼
 
 
 class Rotator:
@@ -759,7 +788,7 @@ def run_skcom() -> int:
             return
         with TICK_LOCK:
             mk = (int(market_no), int(index))
-            store = TICK if TICK["mk"] == mk else IDXT if IDXT["mk"] == mk else None
+            store = next((x for x in (TICK, IDXT, IDXO) if x["mk"] == mk), None)
             if store is None:
                 return
             d, t = str(int(date)), int(hms)
@@ -863,7 +892,7 @@ def run_skcom() -> int:
             return 2
 
         rot = Rotator(s, real_price)
-        HEARTBEAT = ["TX00", INDEX_CODE]             # 一直訂著：拿來判斷期貨、證券報價有沒有在動
+        HEARTBEAT = ["TX00", INDEX_CODE, OTC_INDEX_CODE]   # 一直訂著：拿來判斷期貨、證券報價有沒有在動；櫃買指數給「大盤」分頁
 
         def check_products() -> None:
             for k, code in (("stock", "2330"), ("fut", "TX00")):
@@ -912,16 +941,28 @@ def run_skcom() -> int:
                 set_status("報價訂閱失敗（代碼 %s）" % e.code, ok=False, error=hint(e.code))
 
         def sub_index() -> None:
-            """加權指數逐筆（第 1 頁）：分 K 的「相對大盤」用群益的，不用延遲的公開資料。"""
-            st, rc = s.get_stock(INDEX_CODE)
-            if rc != 0 or not getattr(st, "bstrStockNo", ""):
-                return
-            with TICK_LOCK:
-                IDXT.update(code=INDEX_CODE, mk=(int(st.bstrMarketNo or 0), int(st.nStockIdx)), dec=int(st.sDecimal), bars={})
-            try:
-                s.subscribe_ticks(INDEX_CODE, page=1)
-            except SkcomError as e:
-                log.warning("加權指數逐筆訂閱失敗：%s", e)
+            """加權指數逐筆（第 1 頁）：分 K 的「相對大盤」用群益的，不用延遲的公開資料。
+            櫃買指數逐筆（第 2 頁）：右側「大盤」分頁的走勢圖。"""
+            for code, store, page in ((INDEX_CODE, IDXT, 1), (OTC_INDEX_CODE, IDXO, 2)):
+                st, rc = s.get_stock(code)
+                if rc != 0 or not getattr(st, "bstrStockNo", ""):
+                    continue
+                with TICK_LOCK:
+                    store.update(code=code, mk=(int(st.bstrMarketNo or 0), int(st.nStockIdx)), dec=int(st.sDecimal), bars={})
+                try:
+                    s.subscribe_ticks(code, page=page)
+                except SkcomError as e:
+                    log.warning("%s 逐筆訂閱失敗：%s", code, e)
+
+        def read_indices() -> None:
+            for code in (INDEX_CODE, OTC_INDEX_CODE):
+                st, rc = s.get_stock(code)
+                if rc != 0 or not getattr(st, "bstrStockNo", ""):
+                    continue
+                d = int(st.sDecimal)
+                p = lambda v: real_price(v, d) if v else None    # noqa: E731
+                INDICES[code] = {"last": p(st.nClose), "ref": p(st.nRef), "open": p(st.nOpen), "high": p(st.nHigh),
+                                 "low": p(st.nLow), "vol": int(st.nTQty), "at": time.time(), "src": "群益"}
 
         def select(code: str) -> None:
             stock, rc = s.get_stock(code)
@@ -955,6 +996,7 @@ def run_skcom() -> int:
                              "open": p(stock.nOpen), "high": p(stock.nHigh), "low": p(stock.nLow),
                              "bid": p(stock.nBid), "ask": p(stock.nAsk), "vol": int(stock.nTQty),
                              "up": p(stock.nUp), "down": p(stock.nDown)})
+            read_indices()
             with TICK_LOCK:
                 nt = len(TICK["bars"])
             with STATE_LOCK:

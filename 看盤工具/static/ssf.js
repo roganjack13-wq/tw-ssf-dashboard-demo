@@ -479,7 +479,61 @@
     S.tab = b.dataset.tab;
     $$('#sideTabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
     $('#tab-news').hidden = S.tab !== 'news'; $('#tab-cal').hidden = S.tab !== 'cal';
+    $('#tab-idx').hidden = S.tab !== 'idx';
+    if (S.tab === 'idx') loadIdx();
   });
+
+  // ------------------------------------------------------------ 右側「大盤」分頁：加權、櫃買指數（群益報價＋今天走勢）
+  var IDXC = {}, idxTimer = null;
+  function loadIdx() {
+    clearTimeout(idxTimer);
+    if (S.view !== 'detail' || S.tab !== 'idx') return;
+    if (document.hidden) { idxTimer = setTimeout(loadIdx, 5000); return; }
+    api('/api/indices').then(function (d) {
+      renderIdx(d);
+    }).catch(function (e) { $('#idxNote').textContent = '指數讀取失敗：' + e.message; })
+      .then(function () { if (S.view === 'detail' && S.tab === 'idx') idxTimer = setTimeout(loadIdx, 5000); });
+  }
+  function renderIdx(d) {
+    var box = $('#idxList');
+    (d.indices || []).forEach(function (x) {
+      var c = IDXC[x.code];
+      if (!c) {
+        var el = document.createElement('div'); el.className = 'icard';
+        el.innerHTML = '<div class="ihead"><span class="iname"></span><span class="ilast num"></span><span class="ichg num"></span></div>' +
+          '<div class="isub num"></div><div class="ichart"></div>';
+        box.appendChild(el);
+        var ch = LC.createChart(el.querySelector('.ichart'), {
+          autoSize: true,
+          layout: { background: { type: 'solid', color: '#0a1222' }, textColor: '#cfe6ff', fontSize: 11 },
+          grid: { vertLines: { color: '#0f2238' }, horzLines: { color: '#0f2238' } },
+          rightPriceScale: { borderColor: '#1d3a5c' },
+          timeScale: { borderColor: '#1d3a5c', timeVisible: true, secondsVisible: false },
+          handleScroll: false, handleScale: false, crosshair: { mode: 0 }
+        });
+        var se = ch.addSeries(LC.AreaSeries, { lineColor: '#38d6ff', topColor: 'rgba(56,214,255,.25)', bottomColor: 'rgba(56,214,255,0)', lineWidth: 2 });
+        c = IDXC[x.code] = { el: el, chart: ch, series: se, refLine: null, ref: null, n: -1 };
+      }
+      var q = x.quote || {};
+      c.el.querySelector('.iname').textContent = x.name;
+      var lastEl = c.el.querySelector('.ilast'), chgEl = c.el.querySelector('.ichg');
+      lastEl.textContent = q.last ? fp(q.last) : '—';
+      chgEl.textContent = x.chg == null ? '' : (x.chg > 0 ? '▲' : x.chg < 0 ? '▼' : '') + fp(Math.abs(x.chg)) + '（' + (x.pct > 0 ? '+' : '') + x.pct.toFixed(2) + '%）';
+      lastEl.className = 'ilast num ' + cls(x.chg); chgEl.className = 'ichg num ' + cls(x.chg);
+      c.el.querySelector('.isub').textContent = '開 ' + (q.open ? fp(q.open) : '—') + '　高 ' + (q.high ? fp(q.high) : '—') +
+        '　低 ' + (q.low ? fp(q.low) : '—') + '　昨收 ' + (q.ref ? fp(q.ref) : '—');
+      var bars = x.bars || [];
+      c.series.setData(bars.map(function (b) { return { time: b.time, value: b.c }; }));
+      if (q.ref && q.ref !== c.ref) {
+        if (c.refLine) c.series.removePriceLine(c.refLine);
+        c.refLine = c.series.createPriceLine({ price: q.ref, color: '#8aa0b8', lineWidth: 1, lineStyle: 2, title: '昨收' });
+        c.ref = q.ref;
+      }
+      if (bars.length !== c.n) { c.chart.timeScale().fitContent(); c.n = bars.length; }
+    });
+    var src = (d.indices || []).map(function (x) { return x.name + '：' + (x.quote && x.quote.src || '—'); }).join('｜');
+    $('#idxNote').textContent = '每 5 秒更新（' + (d.time || '') + '）｜報價 ' + src + '｜走勢：' + ((d.indices || [])[0] || {}).src;
+  }
 
 
   // ------------------------------------------------------------ 代號搜尋、最近搜尋、自選股
