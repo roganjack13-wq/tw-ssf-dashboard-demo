@@ -93,6 +93,15 @@ TICK_LOCK = threading.Lock()
 ASK_HELP = "關掉黑色視窗、重新雙擊「2_啟動看盤工具.bat」；還是不行，把畫面截圖（先遮住身分證字號）傳給你的營業員。"
 
 
+def err_brief(e: BaseException) -> str:
+    """畫面上顯示的錯誤：類型＋出事的檔案與行號，營業員看截圖就知道哪裡壞（不放例外訊息內文，避免帶到帳密）。"""
+    name = type(e).__name__
+    if isinstance(e, SyntaxError):
+        return "%s：%s（%s 第 %s 行）" % (name, str(e.msg or "")[:80], os.path.basename(e.filename or "?"), e.lineno)
+    tb = traceback.extract_tb(e.__traceback__)
+    return "%s（%s 第 %s 行）" % (name, os.path.basename(tb[-1].filename), tb[-1].lineno) if tb else name
+
+
 def set_status(msg: str, ok: Optional[bool] = None, error: Optional[str] = None) -> None:
     with STATE_LOCK:
         STATE["status"] = msg
@@ -794,7 +803,7 @@ def run_skcom() -> int:
                 s.pump(5.0)                          # 太快重試會回 1129
             except Exception as e:   # noqa: BLE001   COM 元件本身出錯
                 log.error("登入時元件錯誤：\n%s", traceback.format_exc())
-                set_status("登入時群益元件出錯", ok=False, error="%s。%s" % (type(e).__name__, ASK_HELP))
+                set_status("登入時群益元件出錯", ok=False, error="%s。%s" % (err_brief(e), ASK_HELP))
                 idle_forever()
                 return 2
         if not saved and remember:
@@ -1028,7 +1037,7 @@ def run_skcom() -> int:
                 errors += 1
                 log.error("主迴圈錯誤（第 %d 次）：\n%s", errors, traceback.format_exc())
                 if errors >= 20:
-                    set_status("群益元件連續出錯", ok=False, error="%s。%s" % (type(e).__name__, ASK_HELP))
+                    set_status("群益元件連續出錯", ok=False, error="%s。%s" % (err_brief(e), ASK_HELP))
                 time.sleep(1)
         except KeyboardInterrupt:
             log.info("結束")
@@ -1080,7 +1089,7 @@ def main() -> int:
         return RESTART_CODE
     except Exception as e:   # noqa: BLE001
         log.error("群益程式錯誤：\n%s", traceback.format_exc())
-        set_status("群益元件沒辦法啟動", ok=False, error="%s。%s" % (type(e).__name__, ASK_HELP))
+        set_status("群益元件沒辦法啟動", ok=False, error="%s。%s" % (err_brief(e), ASK_HELP))
         idle_forever()
         return 3
     finally:

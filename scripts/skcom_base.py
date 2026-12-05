@@ -55,6 +55,61 @@ __all__ = [
 
 log = logging.getLogger("skcom")
 
+
+def _load_skcomlib(dll_path: str) -> Any:
+    """載入群益 typelib（comtypes.gen.SKCOMLib）。
+
+    comtypes 第一次會把 SKCOM.dll 轉成 .py 快取；快取壞掉（例如產生到一半視窗被關掉）
+    會一直 SyntaxError／ImportError。遇到就刪掉這幾個快取檔、重新產生一次。
+    """
+    try:
+        comtypes.client.GetModule(dll_path)
+        import comtypes.gen.SKCOMLib as sk           # noqa: E402
+        return sk
+    except (SyntaxError, ImportError, AttributeError, ValueError) as e:
+        log.warning("comtypes 快取載入失敗（%s），刪掉重新產生：\n%s", type(e).__name__, e)
+    _clear_skcom_cache(dll_path)
+    comtypes.client.GetModule(dll_path)
+    import comtypes.gen.SKCOMLib as sk               # noqa: E402
+    return sk
+
+
+def _clear_skcom_cache(dll_path: str) -> None:
+    import importlib
+    import sys
+
+    import comtypes.gen
+    from comtypes.typeinfo import LoadTypeLibEx
+
+    la = LoadTypeLibEx(dll_path).GetLibAttr()
+    wrapper = "_%s_%s_%s_%s" % (str(la.guid)[1:-1].replace("-", "_"), la.lcid, la.wMajorVerNum, la.wMinorVerNum)
+    names = {"SKCOMLib", wrapper}
+    dirs = set(getattr(comtypes.gen, "__path__", []))
+    if getattr(comtypes.client, "gen_dir", None):
+        dirs.add(comtypes.client.gen_dir)
+    for d in dirs:
+        if not os.path.isdir(d):
+            continue
+        for fn in os.listdir(d):
+            if fn.split(".")[0] in names:
+                try:
+                    os.remove(os.path.join(d, fn))
+                except OSError:
+                    pass
+        pyc = os.path.join(d, "__pycache__")
+        if os.path.isdir(pyc):
+            for fn in os.listdir(pyc):
+                if fn.split(".")[0] in names:
+                    try:
+                        os.remove(os.path.join(pyc, fn))
+                    except OSError:
+                        pass
+    for n in names:
+        sys.modules.pop("comtypes.gen." + n, None)
+        if hasattr(comtypes.gen, n):
+            delattr(comtypes.gen, n)
+    importlib.invalidate_caches()
+
 #: SKCenterLib_SetAuthority 的 bit flag
 #: Bit0 = SGX 專線 (0=關 1=開)，Bit1 = 環境 (0=正式 1=測試)
 AUTHORITY = {
@@ -276,8 +331,7 @@ class SkcomSession:
 
         if not os.path.exists(self.dll_path):
             raise SkcomError("GetModule", -1, "找不到 %s" % self.dll_path)
-        comtypes.client.GetModule(self.dll_path)
-        import comtypes.gen.SKCOMLib as sk           # noqa: E402
+        sk = _load_skcomlib(self.dll_path)
         self.sk = sk
 
         self.center = comtypes.client.CreateObject(sk.SKCenterLib, interface=sk.ISKCenterLib)
