@@ -56,12 +56,62 @@ __all__ = [
 log = logging.getLogger("skcom")
 
 
+def _patch_comtypes_gen_encoding() -> None:
+    """修正「SyntaxError: 'mbcs' codec can't decode bytes」。
+
+    comtypes 產生的快取檔第一行寫 `coding: mbcs`（照 Windows 系統碼頁讀），但寫檔時用的是
+    Python 預設編碼；Python 3.15 起預設就是 UTF-8（我們的 bat 也設了 PYTHONUTF8=1），
+    於是學員電腦的系統語系跟 UTF-8 對不上就讀不回來。這裡讓 comtypes 寫快取檔時
+    一律用 UTF-8，並把第一行改成 `coding: utf-8`。
+    """
+    try:
+        import comtypes.client._generate as gen
+    except Exception:
+        return
+    if getattr(gen, "_skcom_utf8_patched", False):
+        return
+
+    class _Utf8Writer:
+        def __init__(self, path: str) -> None:
+            self._f = open(path, "w", encoding="utf-8", newline="")
+            self._first = True
+
+        def write(self, text: str) -> int:
+            if self._first and text:
+                self._first = False
+                text = text.replace("coding: mbcs", "coding: utf-8", 1)
+            return self._f.write(text)
+
+        def flush(self) -> None:
+            self._f.flush()
+
+        def close(self) -> None:
+            self._f.close()
+
+        def __enter__(self) -> "_Utf8Writer":
+            return self
+
+        def __exit__(self, *exc: Any) -> None:
+            self.close()
+
+    real_open = open
+
+    def _open(file: Any, mode: str = "r", *args: Any, **kw: Any) -> Any:
+        if "w" in mode and "b" not in mode and str(file).lower().endswith(".py"):
+            return _Utf8Writer(os.fspath(file))
+        return real_open(file, mode, *args, **kw)
+
+    gen.open = _open  # type: ignore[attr-defined]  # 只影響 comtypes.client._generate 這個模組
+    gen._skcom_utf8_patched = True
+
+
 def _load_skcomlib(dll_path: str) -> Any:
     """載入群益 typelib（comtypes.gen.SKCOMLib）。
 
     comtypes 第一次會把 SKCOM.dll 轉成 .py 快取；快取壞掉（例如產生到一半視窗被關掉）
     會一直 SyntaxError／ImportError。遇到就刪掉這幾個快取檔、重新產生一次。
     """
+    _patch_comtypes_gen_encoding()
     try:
         comtypes.client.GetModule(dll_path)
         import comtypes.gen.SKCOMLib as sk           # noqa: E402
