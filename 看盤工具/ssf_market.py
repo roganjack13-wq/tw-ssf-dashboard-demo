@@ -510,15 +510,28 @@ def update_all() -> dict:
 
     def run():
         try:
+            retry = []
             for code, ses in codes:
                 try:
                     kline.daily(code, batch=True, session=ses)
                 except kline.KlineError as e:
-                    UPDATE["failed"] += 1
-                    UPDATE["msg"] = str(e)
                     if "還沒連上" in str(e):
-                        break
+                        UPDATE["failed"] += 1
+                        UPDATE["msg"] = str(e)
+                        return
+                    retry.append((code, ses))      # 群益偶爾回 SK_FAIL（一次很多人抓時常見），最後再補抓一次
                 UPDATE["done"] += 1
+            if retry:
+                time.sleep(5)
+            bad = []
+            for code, ses in retry:
+                try:
+                    kline.daily(code, batch=True, session=ses)
+                except kline.KlineError:
+                    bad.append(code)
+            UPDATE["failed"] = len(bad)
+            UPDATE["msg"] = ("這幾檔群益暫時抓不到，不影響看盤，下次開啟會再補：" + "、".join(bad[:8])
+                             + ("…" if len(bad) > 8 else "")) if bad else ""
         finally:
             UPDATE["running"] = False
             UPDATE["finished"] = dt.datetime.now().strftime("%H:%M:%S")

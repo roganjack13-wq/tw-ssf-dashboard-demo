@@ -182,7 +182,7 @@ class Engine:
             rc, job.error = -1, "群益 K 線請求失敗：%s" % exc
         if rc != 0:
             if job.error is None:
-                job.error = "群益 K 線請求失敗（代碼 %s）：%s" % (rc, s.message(rc))
+                job.error = "群益 K 線請求失敗（%s，代碼 %s）：%s" % (job.code, rc, s.message(rc))
             self._end(job)
 
 

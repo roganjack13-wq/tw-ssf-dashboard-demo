@@ -12,7 +12,7 @@
     catch (e) { return null; }
   }
   var S = {
-    mode: ls('mode') || 'stock', view: 'list', rows: [], sort: ls('sort') || { key: 'sid', dir: 1 },
+    mode: ls('mode') || 'fut', view: 'list', rows: [], sort: ls('sort') || { key: 'sid', dir: 1 },
     fut: null, res: ls('res') || 'D', detail: null, bars: [], news: [], cal: [], tab: 'news'
   };
 
